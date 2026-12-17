@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.CalendarDatabase
 import com.example.data.CalendarEvent
 import com.example.data.CalendarRepository
+import com.example.data.WidgetAppearanceStyle
 import com.example.data.WidgetSettings
 import com.example.data.WidgetTheme
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,6 +36,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     val widgetTheme = MutableStateFlow(WidgetTheme.VIBRANT_PURPLE)
     val widgetTransparency = MutableStateFlow(0)
     val firstDayOfWeek = MutableStateFlow(1)
+    val widgetAppearanceStyle = MutableStateFlow(WidgetAppearanceStyle.AUTO)
+    val glassOpacityPercent = MutableStateFlow(28)
 
     // Active viewing Month
     val currentYearMonth = MutableStateFlow(YearMonth.now())
@@ -62,6 +65,9 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             widgetTheme.value = WidgetSettings.getTheme(context)
             widgetTransparency.value = WidgetSettings.getTransparency(context)
             firstDayOfWeek.value = WidgetSettings.getFirstDayOfWeek(context)
+            widgetAppearanceStyle.value = WidgetSettings.getAppearanceStyle(context)
+            glassOpacityPercent.value = WidgetSettings.getGlassOpacityPercent(context)
+            CalendarGlanceWidget.refreshAll(context)
         }
     }
 
@@ -113,6 +119,23 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         CalendarWidgetProvider.triggerAllWidgetsUpdate(context)
     }
 
+    fun setWidgetAppearanceStyle(style: WidgetAppearanceStyle) {
+        widgetAppearanceStyle.value = style
+        WidgetSettings.setAppearanceStyle(context, style)
+        CalendarWidgetProvider.triggerAllWidgetsUpdate(context)
+    }
+
+    fun previewGlassOpacity(opacityPercent: Int) {
+        glassOpacityPercent.value = opacityPercent.coerceIn(5, 100)
+    }
+
+    fun commitGlassOpacity(opacityPercent: Int) {
+        val clamped = opacityPercent.coerceIn(5, 100)
+        glassOpacityPercent.value = clamped
+        WidgetSettings.setGlassOpacityPercent(context, clamped)
+        CalendarWidgetProvider.triggerAllWidgetsUpdate(context)
+    }
+
     fun addEvent(title: String, description: String = "", category: String = "Work") {
         viewModelScope.launch {
             repository.insert(
@@ -153,13 +176,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                 val appWidgetManager = AppWidgetManager.getInstance(context)
                 val myProvider = ComponentName(context, CalendarWidgetProvider::class.java)
                 if (appWidgetManager != null && appWidgetManager.isRequestPinAppWidgetSupported) {
-                    val previewBundle = android.os.Bundle().apply {
-                        val remoteViews = CalendarWidgetProvider.buildWidgetViews(context, AppWidgetManager.INVALID_APPWIDGET_ID)
-                        // If we had a mechanism to bind data, we would do it here. 
-                        // But an unbound RemoteViews works as a structural preview.
-                        putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, remoteViews)
-                    }
-                    appWidgetManager.requestPinAppWidget(myProvider, previewBundle, null)
+                    appWidgetManager.requestPinAppWidget(myProvider, null, null)
                 }
             }
         } catch (e: Exception) {

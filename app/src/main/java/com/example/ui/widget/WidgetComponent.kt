@@ -3,6 +3,7 @@ package com.example.ui.widget
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,8 +29,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 import com.example.CalendarViewModel
 import com.example.data.GridDay
+import com.example.util.LucentGlassUtil
 import com.example.util.ResponsiveUtil
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -45,9 +54,16 @@ fun WidgetComponent(
 ) {
     val currentMonth by viewModel.currentYearMonth.collectAsState()
     val selectedDate by viewModel.selectedDate.collectAsState()
+    val today by viewModel.today.collectAsState()
     val firstDayOfWeek by viewModel.firstDayOfWeek.collectAsState()
     val widgetTheme by viewModel.widgetTheme.collectAsState()
     val isDark by viewModel.isDarkMode.collectAsState()
+    val appearanceStyle by viewModel.widgetAppearanceStyle.collectAsState()
+    val glassOpacityPercent by viewModel.glassOpacityPercent.collectAsState()
+    val useTranslucent = appearanceStyle.isTranslucentEffective()
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    var cardSizePx by remember { mutableStateOf(IntSize.Zero) }
 
     // Time ribbon config: Infinite/large scrolling anchored at Jan 2000
     val startMonth = remember { YearMonth.of(2000, 1) }
@@ -103,27 +119,49 @@ fun WidgetComponent(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                start = ResponsiveUtil.moderateScale(16f),
-                end = ResponsiveUtil.moderateScale(16f),
-                top = ResponsiveUtil.moderateScale(18f),
-                bottom = ResponsiveUtil.moderateScale(8f)
-            )
+        modifier = modifier.fillMaxWidth()
     ) {
-        // Desk Calendar Grid Card (with completely fixed dimensions on a particular device)
-        Card(
+        val solidSurfaceColor = if (isDark) Color(0xFF1B1C1E) else Color(0xFFF4F4F6)
+        val previewTextPrimary = if (isDark) Color.White else Color(0xFF18191C)
+        val cardWidthDp = if (cardSizePx.width > 0) with(density) { cardSizePx.width.toDp().value } else 320f
+        val cardHeightDp = if (cardSizePx.height > 0) with(density) { cardSizePx.height.toDp().value } else 253f
+        val opticalGlassBitmap = remember(isDark, glassOpacityPercent, useTranslucent, cardWidthDp, cardHeightDp) {
+            if (useTranslucent) {
+                LucentGlassUtil.getOrCreateOpticalGlassBitmap(
+                    context = context,
+                    isDark = isDark,
+                    opacityPercent = glassOpacityPercent,
+                    widthDp = cardWidthDp,
+                    heightDp = cardHeightDp
+                ).asImageBitmap()
+            } else {
+                null
+            }
+        }
+
+        // Desk Calendar Grid Preview with Smoky Translucent Glass surface
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .wrapContentHeight(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            shape = RoundedCornerShape(16.dp)
+                .wrapContentHeight()
+                .clip(RoundedCornerShape(24.dp))
+                .onSizeChanged { cardSizePx = it }
+                .then(
+                    if (!useTranslucent) {
+                        Modifier.background(solidSurfaceColor)
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
+            if (useTranslucent && opticalGlassBitmap != null) {
+                Image(
+                    bitmap = opticalGlassBitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -152,20 +190,19 @@ fun WidgetComponent(
                             fontWeight = FontWeight.Bold,
                             fontSize = ResponsiveUtil.normalize(21f)
                         ),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = previewTextPrimary,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f)
                     )
 
-                    val todayMonth = remember { YearMonth.now() }
+                    val todayMonth = YearMonth.from(today)
                     
                     if (currentMonth != todayMonth) {
                         Button(
                             onClick = {
                                 viewModel.currentYearMonth.value = todayMonth
-                                val today = LocalDate.now()
                                 viewModel.selectDate(today)
                             },
                             colors = ButtonDefaults.buttonColors(
@@ -197,7 +234,7 @@ fun WidgetComponent(
                             Icon(
                                 painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.ic_chevron_left),
                                 contentDescription = "Previous Month",
-                                tint = MaterialTheme.colorScheme.onSurface
+                                tint = previewTextPrimary
                             )
                         }
                         
@@ -210,7 +247,7 @@ fun WidgetComponent(
                             Icon(
                                 painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.ic_chevron_right),
                                 contentDescription = "Next Month",
-                                tint = MaterialTheme.colorScheme.onSurface
+                                tint = previewTextPrimary
                             )
                         }
                     }
@@ -220,9 +257,11 @@ fun WidgetComponent(
 
                 WidgetMonthView(
                     month = currentMonth,
+                    today = today,
                     selectedDate = selectedDate,
                     firstDayOfWeek = firstDayOfWeek,
                     widgetTheme = widgetTheme,
+                    isDark = isDark,
                     onDateSelect = { date -> viewModel.selectDate(date) },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -234,9 +273,11 @@ fun WidgetComponent(
 @Composable
 fun WidgetMonthView(
     month: YearMonth,
+    today: LocalDate,
     selectedDate: LocalDate,
     firstDayOfWeek: Int,
     widgetTheme: com.example.data.WidgetTheme,
+    isDark: Boolean = false,
     onDateSelect: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -289,6 +330,7 @@ fun WidgetMonthView(
             listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
         }
 
+        val weekdayTextColor = if (isDark) Color(0xFFB4B8C0) else Color(0xFF4A4C52)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -306,13 +348,12 @@ fun WidgetMonthView(
                         fontWeight = FontWeight.Bold,
                         fontSize = ResponsiveUtil.normalize(13f)
                     ),
-                    color = if (isSunday) Color(0xFFFF3B30) else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (isSunday) Color(0xFFFF3B30) else weekdayTextColor
                 )
             }
         }
 
         // Highly optimized index-based grid layout avoiding heavy loop allocations or repeating system clock queries
-        val today = remember { LocalDate.now() }
         val cellHorizontalPadding = ResponsiveUtil.moderateScale(1.5f)
         val cellVerticalPadding = ResponsiveUtil.moderateScale(0.05f)
         val cellFontSize = ResponsiveUtil.normalize(17f)
@@ -337,6 +378,7 @@ fun WidgetMonthView(
                             isSelected = isSelected,
                             isToday = isToday,
                             isSunday = isSunday,
+                            isDark = isDark,
                             themeAccentColor = themeAccentColor,
                             onDateSelect = onDateSelect,
                             horizontalPadding = cellHorizontalPadding,
@@ -357,6 +399,7 @@ fun WidgetDayCell(
     isSelected: Boolean,
     isToday: Boolean,
     isSunday: Boolean,
+    isDark: Boolean = false,
     themeAccentColor: Color,
     onDateSelect: (LocalDate) -> Unit,
     horizontalPadding: Dp,
@@ -392,6 +435,8 @@ fun WidgetDayCell(
                 ),
             contentAlignment = Alignment.Center
         ) {
+            val regularColor = if (isDark) Color.White.copy(alpha = 0.92f) else Color(0xFF18191C)
+            val mutedColor = if (isDark) Color.White.copy(alpha = 0.36f) else Color(0xFF18191C).copy(alpha = 0.38f)
             Text(
                 text = cellDay.dayNumber.toString(),
                 style = MaterialTheme.typography.bodyMedium.copy(
@@ -401,9 +446,9 @@ fun WidgetDayCell(
                 color = when {
                     isToday -> Color.White
                     isSelected -> Color.White
-                    !cellDay.isCurrentMonth -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                    !cellDay.isCurrentMonth -> mutedColor
                     isSunday -> Color(0xFFFF3B30)
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> regularColor
                 }
             )
         }

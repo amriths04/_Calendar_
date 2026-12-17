@@ -5,21 +5,34 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.util.Calendar
 
 class MidnightWidgetReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
-        if (action == Intent.ACTION_BOOT_COMPLETED || 
+        if (action == Intent.ACTION_BOOT_COMPLETED ||
+            action == Intent.ACTION_MY_PACKAGE_REPLACED ||
             action == Intent.ACTION_TIME_CHANGED ||
+            action == Intent.ACTION_DATE_CHANGED ||
             action == Intent.ACTION_TIMEZONE_CHANGED ||
-            action == ACTION_MIDNIGHT_ALARM) {
-            // Trigger widget update
-            CalendarWidgetProvider.triggerAllWidgetsUpdate(context)
-            
-            // Schedule the next alarm
-            scheduleNextMidnightAlarm(context)
+            action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED ||
+            action == ACTION_MIDNIGHT_ALARM
+        ) {
+            val pendingResult = goAsync()
+            val appContext = context.applicationContext
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                try {
+                    CalendarGlanceWidget.refreshAll(appContext)
+                    scheduleNextMidnightAlarm(appContext)
+                } finally {
+                    pendingResult.finish()
+                }
+            }
         }
     }
 
@@ -28,15 +41,15 @@ class MidnightWidgetReceiver : BroadcastReceiver() {
 
         fun scheduleNextMidnightAlarm(context: Context) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            
+
             val intent = Intent(context, MidnightWidgetReceiver::class.java).apply {
                 action = ACTION_MIDNIGHT_ALARM
             }
-            
+
             val pendingIntent = PendingIntent.getBroadcast(
-                context, 
-                0, 
-                intent, 
+                context,
+                0,
+                intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
