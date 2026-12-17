@@ -30,13 +30,25 @@
         <receiver
             android:name=".CalendarWidgetProvider"
             android:exported="true"
-            android:label="Calendar Widget">
+            android:label="Calendar 3×3">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/calendar_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".CalendarWidgetWideProvider"
+            android:exported="true"
+            android:label="Calendar 4×3">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendar_widget_4x3_info" />
         </receiver>
 
         <receiver

@@ -109,8 +109,10 @@ class CalendarGlanceWidget : GlanceAppWidget() {
     ) {
         val context = LocalContext.current
         val currentSize = LocalSize.current
-        val widthDp = currentSize.width.value
-        val heightDp = currentSize.height.value
+        val rawWidthDp = currentSize.width.value
+        val rawHeightDp = currentSize.height.value
+        val safeWidthDp = if (rawWidthDp.isFinite() && rawWidthDp > 20f) rawWidthDp else 320f
+        val safeHeightDp = if (rawHeightDp.isFinite() && rawHeightDp > 20f) rawHeightDp else 253f
 
         val classicSolidBackgroundColor = if (isDark) {
             Color(0xFF1B1C1E)
@@ -125,13 +127,13 @@ class CalendarGlanceWidget : GlanceAppWidget() {
         val accentColor = Color(theme.primaryColor)
 
         if (useTranslucent) {
-            val opticalGlassBitmap = remember(isDark, glassOpacityPercent, widthDp, heightDp, revision) {
+            val opticalGlassBitmap = remember(isDark, glassOpacityPercent, safeWidthDp, safeHeightDp) {
                 LucentGlassUtil.getOrCreateOpticalGlassBitmap(
                     context = context,
                     isDark = isDark,
                     opacityPercent = glassOpacityPercent,
-                    widthDp = widthDp,
-                    heightDp = heightDp
+                    widthDp = safeWidthDp,
+                    heightDp = safeHeightDp
                 )
             }
             Box(

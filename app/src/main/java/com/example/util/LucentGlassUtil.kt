@@ -42,8 +42,8 @@ object LucentGlassUtil {
         heightDp: Float = 253f
     ): Bitmap {
         val clampedOpacity = opacityPercent.coerceIn(5, 100)
-        val safeWdp = if (widthDp > 20f) widthDp else 320f
-        val safeHdp = if (heightDp > 20f) heightDp else 253f
+        val safeWdp = if (widthDp.isFinite() && widthDp > 20f) widthDp else 320f
+        val safeHdp = if (heightDp.isFinite() && heightDp > 20f) heightDp else 253f
         val aspect = (safeWdp / safeHdp).coerceIn(0.35f, 3.0f)
 
         val rawW: Int

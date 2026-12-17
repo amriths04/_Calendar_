@@ -21,3 +21,15 @@
 #-renamesourcefileattribute SourceFile
 
 -keep class * implements androidx.glance.appwidget.action.ActionCallback { public <init>(); }
+-keep class * extends androidx.glance.appwidget.GlanceAppWidget { *; }
+-keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { *; }
+-keep class com.example.CalendarGlanceWidget { *; }
+-keep class com.example.CalendarWidgetProvider { *; }
+-keep class com.example.CalendarWidgetWideProvider { *; }
+-keep class com.example.MidnightWidgetReceiver { *; }
+-keep class com.example.util.LucentGlassUtil { *; }
+-keep enum com.example.data.** { *; }
+-keep class com.example.data.** { *; }
+-keep class androidx.glance.** { *; }
+-keep class androidx.datastore.preferences.** { *; }
+

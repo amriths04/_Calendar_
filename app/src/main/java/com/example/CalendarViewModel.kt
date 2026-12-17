@@ -1,9 +1,14 @@
 package com.example
 
+import android.app.ActivityOptions
 import android.app.Application
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Intent
 import android.os.Build
+import android.os.Bundle
+import android.widget.RemoteViews
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.CalendarDatabase
@@ -22,6 +27,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
+
+enum class WidgetSizeOption {
+    SIZE_3X3,
+    SIZE_4X3
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalendarViewModel(application: Application) : AndroidViewModel(application) {
@@ -170,13 +180,44 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun pinWidget() {
+    fun pinWidget(sizeOption: WidgetSizeOption = WidgetSizeOption.SIZE_3X3) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val appWidgetManager = AppWidgetManager.getInstance(context)
-                val myProvider = ComponentName(context, CalendarWidgetProvider::class.java)
+                val (providerClass, previewLayoutRes, requestCode) = when (sizeOption) {
+                    WidgetSizeOption.SIZE_3X3 -> Triple(
+                        CalendarWidgetProvider::class.java,
+                        R.layout.widget_preview_layout,
+                        1033
+                    )
+                    WidgetSizeOption.SIZE_4X3 -> Triple(
+                        CalendarWidgetWideProvider::class.java,
+                        R.layout.widget_preview_4x3_layout,
+                        1043
+                    )
+                }
+                val myProvider = ComponentName(context, providerClass)
                 if (appWidgetManager != null && appWidgetManager.isRequestPinAppWidgetSupported) {
-                    appWidgetManager.requestPinAppWidget(myProvider, null, null)
+                    val previewRemoteViews = RemoteViews(context.packageName, previewLayoutRes)
+                    val extras = Bundle().apply {
+                        putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, previewRemoteViews)
+                    }
+                    val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+                        addCategory(Intent.CATEGORY_HOME)
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    }
+                    val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    val successCallback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        val options = ActivityOptions.makeBasic()
+                            .setPendingIntentCreatorBackgroundActivityStartMode(
+                                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                            )
+                            .toBundle()
+                        PendingIntent.getActivity(context, requestCode, homeIntent, pendingFlags, options)
+                    } else {
+                        PendingIntent.getActivity(context, requestCode, homeIntent, pendingFlags)
+                    }
+                    appWidgetManager.requestPinAppWidget(myProvider, extras, successCallback)
                 }
             }
         } catch (e: Exception) {

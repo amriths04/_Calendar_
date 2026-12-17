@@ -67,6 +67,7 @@ import com.example.CalendarViewModel
 import com.example.MidnightWidgetReceiver
 import com.example.data.WidgetAppearanceStyle
 import com.example.data.WidgetTheme
+import com.example.ui.components.PinWidgetSizeSheet
 import com.example.ui.widget.WidgetComponent
 
 @Composable
@@ -79,7 +80,10 @@ fun CustomiseTabScreen(viewModel: CalendarViewModel) {
     val isDark by viewModel.isDarkMode.collectAsState()
     val appearanceStyle by viewModel.widgetAppearanceStyle.collectAsState()
     val glassOpacityPercent by viewModel.glassOpacityPercent.collectAsState()
+    val currentMonth by viewModel.currentYearMonth.collectAsState()
+    val today by viewModel.today.collectAsState()
     val isEffectiveTranslucent = appearanceStyle.isTranslucentEffective()
+    var showPinSizeSheet by remember { mutableStateOf(false) }
 
     val alarmManager = remember(context) {
         context.getSystemService(android.content.Context.ALARM_SERVICE) as AlarmManager
@@ -412,14 +416,7 @@ fun CustomiseTabScreen(viewModel: CalendarViewModel) {
 
                     if (viewModel.isPinWidgetSupported()) {
                         Button(
-                            onClick = {
-                                try {
-                                    viewModel.pinWidget()
-                                    Toast.makeText(context, "Request sent! Check your home screen.", Toast.LENGTH_SHORT).show()
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, "Widget pinning not supported on this device.", Toast.LENGTH_LONG).show()
-                                }
-                            },
+                            onClick = { showPinSizeSheet = true },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("btn_pin_widget"),
@@ -463,7 +460,7 @@ fun CustomiseTabScreen(viewModel: CalendarViewModel) {
                                 "1. Go to your phone's home screen.\n" +
                                 "2. Long press on an empty space.\n" +
                                 "3. Tap 'Widgets' and scroll to 'Calendar'.\n" +
-                                "4. Drag 'Calendar Widget' and place it. It is very resizable! Stretch it to full width for optimum details.",
+                                "4. Drag 'Calendar 3×3' or 'Calendar 4×3' and place it. Both sizes are resizable for optimum details.",
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 16.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -475,6 +472,27 @@ fun CustomiseTabScreen(viewModel: CalendarViewModel) {
         item {
             Spacer(modifier = Modifier.height(100.dp))
         }
+    }
+
+    if (showPinSizeSheet) {
+        PinWidgetSizeSheet(
+            currentMonth = currentMonth,
+            today = today,
+            firstDayOfWeek = firstDayOfWeek,
+            widgetTheme = widgetTheme,
+            isDark = isDark,
+            useTranslucent = isEffectiveTranslucent,
+            glassOpacityPercent = glassOpacityPercent,
+            onDismiss = { showPinSizeSheet = false },
+            onSelectSize = { sizeOption ->
+                showPinSizeSheet = false
+                try {
+                    viewModel.pinWidget(sizeOption)
+                } catch (e: Exception) {
+                    Toast.makeText(context, "Widget pinning not supported on this device.", Toast.LENGTH_LONG).show()
+                }
+            }
+        )
     }
 }
 

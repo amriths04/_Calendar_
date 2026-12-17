@@ -14,8 +14,8 @@ android {
     applicationId = "com.aistudio.calendarplus.mkywtz"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "2.2"
+    versionCode = 4
+    versionName = "3.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
