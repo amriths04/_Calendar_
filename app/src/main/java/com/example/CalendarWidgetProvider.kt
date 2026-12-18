@@ -22,6 +22,7 @@ class CalendarWidgetProvider : GlanceAppWidgetReceiver() {
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         MidnightWidgetReceiver.scheduleNextMidnightAlarm(context)
+        triggerAllWidgetsUpdate(context)
     }
 
     override fun onEnabled(context: Context) {

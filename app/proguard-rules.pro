@@ -27,6 +27,7 @@
 -keep class com.example.CalendarWidgetProvider { *; }
 -keep class com.example.CalendarWidgetWideProvider { *; }
 -keep class com.example.MidnightWidgetReceiver { *; }
+-keep class com.example.PinSuccessActivity { *; }
 -keep class com.example.util.LucentGlassUtil { *; }
 -keep enum com.example.data.** { *; }
 -keep class com.example.data.** { *; }

@@ -28,9 +28,9 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 
-enum class WidgetSizeOption {
-    SIZE_3X3,
-    SIZE_4X3
+enum class WidgetSizeOption(val displayName: String) {
+    SIZE_3X3("Widget 3×3"),
+    SIZE_4X3("Widget 4×3")
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -180,7 +180,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun pinWidget(sizeOption: WidgetSizeOption = WidgetSizeOption.SIZE_3X3) {
+    fun pinWidget(sizeOption: WidgetSizeOption = WidgetSizeOption.SIZE_4X3) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val appWidgetManager = AppWidgetManager.getInstance(context)
@@ -202,8 +202,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                     val extras = Bundle().apply {
                         putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, previewRemoteViews)
                     }
-                    val homeIntent = Intent(Intent.ACTION_MAIN).apply {
-                        addCategory(Intent.CATEGORY_HOME)
+                    val pinSuccessIntent = Intent(context, PinSuccessActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
                     }
                     val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -213,9 +212,9 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                                 ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
                             )
                             .toBundle()
-                        PendingIntent.getActivity(context, requestCode, homeIntent, pendingFlags, options)
+                        PendingIntent.getActivity(context, requestCode, pinSuccessIntent, pendingFlags, options)
                     } else {
-                        PendingIntent.getActivity(context, requestCode, homeIntent, pendingFlags)
+                        PendingIntent.getActivity(context, requestCode, pinSuccessIntent, pendingFlags)
                     }
                     appWidgetManager.requestPinAppWidget(myProvider, extras, successCallback)
                 }

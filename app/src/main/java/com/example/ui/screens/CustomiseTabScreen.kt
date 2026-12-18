@@ -67,7 +67,7 @@ import com.example.CalendarViewModel
 import com.example.MidnightWidgetReceiver
 import com.example.data.WidgetAppearanceStyle
 import com.example.data.WidgetTheme
-import com.example.ui.components.PinWidgetSizeSheet
+import com.example.ui.components.QWidgetCarousel
 import com.example.ui.widget.WidgetComponent
 
 @Composable
@@ -83,7 +83,6 @@ fun CustomiseTabScreen(viewModel: CalendarViewModel) {
     val currentMonth by viewModel.currentYearMonth.collectAsState()
     val today by viewModel.today.collectAsState()
     val isEffectiveTranslucent = appearanceStyle.isTranslucentEffective()
-    var showPinSizeSheet by remember { mutableStateOf(false) }
 
     val alarmManager = remember(context) {
         context.getSystemService(android.content.Context.ALARM_SERVICE) as AlarmManager
@@ -407,7 +406,7 @@ fun CustomiseTabScreen(viewModel: CalendarViewModel) {
 
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "To manually add the widget, long-press an empty space on your home screen, select Widgets, and choose the Calendar app. Alternatively, tap the button below to pin it instantly.",
+                        text = "Swipe to browse widget sizes and tap a preview to add it directly to your home screen, or add manually via the system Widgets drawer.",
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -415,22 +414,22 @@ fun CustomiseTabScreen(viewModel: CalendarViewModel) {
                     Spacer(modifier = Modifier.height(14.dp))
 
                     if (viewModel.isPinWidgetSupported()) {
-                        Button(
-                            onClick = { showPinSizeSheet = true },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("btn_pin_widget"),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary
-                            ),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(
-                                "Pin Widget Instantly", 
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color.White
-                            )
-                        }
+                        QWidgetCarousel(
+                            currentMonth = currentMonth,
+                            today = today,
+                            firstDayOfWeek = firstDayOfWeek,
+                            widgetTheme = widgetTheme,
+                            isDark = isDark,
+                            useTranslucent = isEffectiveTranslucent,
+                            glassOpacityPercent = glassOpacityPercent,
+                            onWidgetSelected = { sizeOption ->
+                                try {
+                                    viewModel.pinWidget(sizeOption)
+                                } catch (e: Exception) {
+                                    Toast.makeText(context, "Widget pinning not supported on this device.", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        )
 
                         Spacer(modifier = Modifier.height(12.dp))
                         HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
@@ -472,27 +471,6 @@ fun CustomiseTabScreen(viewModel: CalendarViewModel) {
         item {
             Spacer(modifier = Modifier.height(100.dp))
         }
-    }
-
-    if (showPinSizeSheet) {
-        PinWidgetSizeSheet(
-            currentMonth = currentMonth,
-            today = today,
-            firstDayOfWeek = firstDayOfWeek,
-            widgetTheme = widgetTheme,
-            isDark = isDark,
-            useTranslucent = isEffectiveTranslucent,
-            glassOpacityPercent = glassOpacityPercent,
-            onDismiss = { showPinSizeSheet = false },
-            onSelectSize = { sizeOption ->
-                showPinSizeSheet = false
-                try {
-                    viewModel.pinWidget(sizeOption)
-                } catch (e: Exception) {
-                    Toast.makeText(context, "Widget pinning not supported on this device.", Toast.LENGTH_LONG).show()
-                }
-            }
-        )
     }
 }
 
