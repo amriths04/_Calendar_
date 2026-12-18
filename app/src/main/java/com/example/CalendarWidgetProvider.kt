@@ -2,7 +2,6 @@ package com.example
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.content.Intent
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import com.example.data.WidgetSettings
@@ -22,7 +21,6 @@ class CalendarWidgetProvider : GlanceAppWidgetReceiver() {
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         MidnightWidgetReceiver.scheduleNextMidnightAlarm(context)
-        triggerAllWidgetsUpdate(context)
     }
 
     override fun onEnabled(context: Context) {
@@ -35,10 +33,6 @@ class CalendarWidgetProvider : GlanceAppWidgetReceiver() {
         for (appWidgetId in appWidgetIds) {
             WidgetSettings.clearWidgetMonthOffset(context, appWidgetId)
         }
-    }
-
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
     }
 
     companion object {

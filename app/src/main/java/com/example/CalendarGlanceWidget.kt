@@ -196,8 +196,7 @@ class CalendarGlanceWidget : GlanceAppWidget() {
         accentColor: Color
     ) {
         val today = LocalDate.now()
-        val targetDate = today.plusMonths(monthOffset.toLong())
-        val targetYearMonth = YearMonth.of(targetDate.year, targetDate.month)
+        val targetYearMonth = YearMonth.from(today).plusMonths(monthOffset.toLong())
         val monthTitle = targetYearMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
 
         val headers = if (firstDayOfWeek == 1) {
@@ -253,8 +252,8 @@ class CalendarGlanceWidget : GlanceAppWidget() {
 
                 Box(
                     modifier = GlanceModifier
-                        .size(34.dp)
-                        .cornerRadius(17.dp)
+                        .size(40.dp)
+                        .cornerRadius(20.dp)
                         .clickable(actionRunCallback<PrevMonthAction>()),
                     contentAlignment = Alignment.Center
                 ) {
@@ -270,8 +269,8 @@ class CalendarGlanceWidget : GlanceAppWidget() {
 
                 Box(
                     modifier = GlanceModifier
-                        .size(34.dp)
-                        .cornerRadius(17.dp)
+                        .size(40.dp)
+                        .cornerRadius(20.dp)
                         .clickable(actionRunCallback<NextMonthAction>()),
                     contentAlignment = Alignment.Center
                 ) {

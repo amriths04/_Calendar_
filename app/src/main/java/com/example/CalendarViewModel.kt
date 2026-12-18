@@ -8,7 +8,6 @@ import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.widget.RemoteViews
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.CalendarDatabase
@@ -17,6 +16,7 @@ import com.example.data.CalendarRepository
 import com.example.data.WidgetAppearanceStyle
 import com.example.data.WidgetSettings
 import com.example.data.WidgetTheme
+import com.example.util.WidgetPreviewRemoteViews
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -184,21 +184,24 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val appWidgetManager = AppWidgetManager.getInstance(context)
-                val (providerClass, previewLayoutRes, requestCode) = when (sizeOption) {
-                    WidgetSizeOption.SIZE_3X3 -> Triple(
+                val (providerClass, requestCode) = when (sizeOption) {
+                    WidgetSizeOption.SIZE_3X3 -> Pair(
                         CalendarWidgetProvider::class.java,
-                        R.layout.widget_preview_layout,
                         1033
                     )
-                    WidgetSizeOption.SIZE_4X3 -> Triple(
+                    WidgetSizeOption.SIZE_4X3 -> Pair(
                         CalendarWidgetWideProvider::class.java,
-                        R.layout.widget_preview_4x3_layout,
                         1043
                     )
                 }
                 val myProvider = ComponentName(context, providerClass)
                 if (appWidgetManager != null && appWidgetManager.isRequestPinAppWidgetSupported) {
-                    val previewRemoteViews = RemoteViews(context.packageName, previewLayoutRes)
+                    val previewRemoteViews = WidgetPreviewRemoteViews.build(
+                        context = context,
+                        sizeOption = sizeOption,
+                        targetMonth = currentYearMonth.value,
+                        today = today.value
+                    )
                     val extras = Bundle().apply {
                         putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, previewRemoteViews)
                     }

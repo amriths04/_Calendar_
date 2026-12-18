@@ -20,7 +20,10 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
--keep class * implements androidx.glance.appwidget.action.ActionCallback { public <init>(); }
+-keep class * implements androidx.glance.appwidget.action.ActionCallback { *; }
+-keep class com.example.PrevMonthAction { *; }
+-keep class com.example.NextMonthAction { *; }
+-keep class com.example.TodayAction { *; }
 -keep class * extends androidx.glance.appwidget.GlanceAppWidget { *; }
 -keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { *; }
 -keep class com.example.CalendarGlanceWidget { *; }
@@ -29,6 +32,7 @@
 -keep class com.example.MidnightWidgetReceiver { *; }
 -keep class com.example.PinSuccessActivity { *; }
 -keep class com.example.util.LucentGlassUtil { *; }
+-keep class com.example.util.WidgetPreviewRemoteViews { *; }
 -keep enum com.example.data.** { *; }
 -keep class com.example.data.** { *; }
 -keep class androidx.glance.** { *; }
