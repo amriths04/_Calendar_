@@ -62,6 +62,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val currentDate = LocalDate.now()
         if (today.value != currentDate) {
             today.value = currentDate
+            CalendarWidgetProvider.triggerAllWidgetsUpdate(context)
         }
     }
 
@@ -77,7 +78,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             firstDayOfWeek.value = WidgetSettings.getFirstDayOfWeek(context)
             widgetAppearanceStyle.value = WidgetSettings.getAppearanceStyle(context)
             glassOpacityPercent.value = WidgetSettings.getGlassOpacityPercent(context)
-            CalendarGlanceWidget.refreshAll(context)
+            CalendarWidgetProvider.triggerAllWidgetsUpdate(context)
         }
     }
 

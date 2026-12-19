@@ -27,7 +27,7 @@ class MidnightWidgetReceiver : BroadcastReceiver() {
             val appContext = context.applicationContext
             CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                 try {
-                    CalendarGlanceWidget.refreshAll(appContext)
+                    CalendarWidgetProvider.triggerAllWidgetsUpdate(appContext)
                     scheduleNextMidnightAlarm(appContext)
                 } finally {
                     pendingResult.finish()
