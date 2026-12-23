@@ -280,6 +280,7 @@ class CalendarWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_month_title, pendingOpen)
+            views.setOnClickPendingIntent(R.id.widget_container, pendingOpen)
             
             // Today Button Intent
             val intentToday = Intent(context, CalendarWidgetProvider::class.java).apply {
