@@ -11,7 +11,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.calendarplus.mkywtz"
+    applicationId = "com.amrith.calendar"
     minSdk = 24
     targetSdk = 36
     versionCode = 1
@@ -22,7 +22,7 @@ android {
 
   signingConfigs {
     create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
+      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/calendar-release-key.jks"
       storeFile = file(keystorePath)
       storePassword = System.getenv("STORE_PASSWORD")
       keyAlias = "upload"
@@ -45,6 +45,8 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      // ERROR / ISSUE: Explicit debugConfig requires "debug.keystore" in the root directory.
+      // If missing, debug builds will fail. To fix: either add debug.keystore or comment out this line.
       signingConfig = signingConfigs.getByName("debugConfig")
     }
   }
