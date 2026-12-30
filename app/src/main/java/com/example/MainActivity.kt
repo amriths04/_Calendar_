@@ -235,6 +235,8 @@ fun MainAppScreen(viewModel: CalendarViewModel) {
         )
     }
 
+    var dockHeight by remember { mutableStateOf(72.dp) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -303,16 +305,21 @@ fun MainAppScreen(viewModel: CalendarViewModel) {
                             label = "tab_transition"
                         ) { targetTab ->
                             when (targetTab) {
-                                "calendar" -> CalendarComponent(viewModel)
-                                "widget" -> CustomiseTabScreen(viewModel)
-                                else -> CalendarComponent(viewModel)
+                                "calendar" -> CalendarComponent(viewModel, dockHeight = dockHeight)
+                                "widget" -> CustomiseTabScreen(viewModel, dockHeight = dockHeight)
+                                else -> CalendarComponent(viewModel, dockHeight = dockHeight)
                             }
                         }
                     }
-                    
+
                     FloatingBottomDock(
                         activeTab = activeTab,
                         onTabSelected = { viewModel.activeTab.value = it },
+                        onDockHeightMeasured = { newHeight ->
+                            if (newHeight != dockHeight) {
+                                dockHeight = newHeight
+                            }
+                        },
                         modifier = Modifier.align(Alignment.BottomCenter)
                     )
                 }

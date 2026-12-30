@@ -15,7 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -25,12 +28,22 @@ import com.example.util.ResponsiveUtil
 fun FloatingBottomDock(
     activeTab: String,
     onTabSelected: (String) -> Unit,
+    onDockHeightMeasured: (Dp) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val density = LocalDensity.current
     Box(
         modifier = modifier
+            .onSizeChanged { size ->
+                with(density) {
+                    val measured = size.height.toDp()
+                    if (measured > 0.dp) {
+                        onDockHeightMeasured(measured)
+                    }
+                }
+            }
             .navigationBarsPadding()
-            .padding(bottom = ResponsiveUtil.moderateScale(2f)) // pushed further down
+            .padding(bottom = ResponsiveUtil.moderateScale(2f))
             .fillMaxWidth()
             .zIndex(100f)
     ) {

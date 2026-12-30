@@ -46,6 +46,7 @@ import java.util.Locale
 @Composable
 fun CalendarComponent(
     viewModel: CalendarViewModel,
+    dockHeight: androidx.compose.ui.unit.Dp = 72.dp,
     modifier: Modifier = Modifier
 ) {
     val currentMonth by viewModel.currentYearMonth.collectAsState()
@@ -54,6 +55,8 @@ fun CalendarComponent(
     val firstDayOfWeek by viewModel.firstDayOfWeek.collectAsState()
     val widgetTheme by viewModel.widgetTheme.collectAsState()
     val isDark by viewModel.isDarkMode.collectAsState()
+
+    val totalBottomPadding = dockHeight + 16.dp
 
     // Time ribbon config: Infinite/large scrolling anchored at Jan 2000
     val startMonth = remember { YearMonth.of(2000, 1) }
@@ -312,7 +315,7 @@ fun CalendarComponent(
             ),
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .padding(bottom = bottomInset + 90.dp)
+                .padding(bottom = totalBottomPadding)
                 .clickable {
                     annotatedText.getStringAnnotations(tag = "URL", start = 0, end = annotatedText.length)
                         .firstOrNull()?.let { annotation ->

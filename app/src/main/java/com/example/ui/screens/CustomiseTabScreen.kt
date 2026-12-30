@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,17 +53,23 @@ import com.example.data.WidgetTheme
 import com.example.ui.widget.WidgetComponent
 
 @Composable
-fun CustomiseTabScreen(viewModel: CalendarViewModel) {
+fun CustomiseTabScreen(viewModel: CalendarViewModel, dockHeight: androidx.compose.ui.unit.Dp = 72.dp) {
     val context = LocalContext.current
     val widgetTheme by viewModel.widgetTheme.collectAsState()
     val widgetTransparency by viewModel.widgetTransparency.collectAsState()
     val firstDayOfWeek by viewModel.firstDayOfWeek.collectAsState()
     val isDark by viewModel.isDarkMode.collectAsState()
 
+    val totalBottomPadding = dockHeight + 24.dp
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(
+            top = 16.dp,
+            bottom = totalBottomPadding
+        ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // App Widget Real-time dynamic preview card
@@ -232,8 +239,6 @@ fun CustomiseTabScreen(viewModel: CalendarViewModel) {
                 }
             }
         }
-        item {
-            Spacer(modifier = Modifier.height(100.dp))
-        }
+        // Removed bottom spacer since contentPadding handles dynamic bottom clearance completely
     }
 }
