@@ -236,6 +236,29 @@ fun MainAppScreen(viewModel: CalendarViewModel) {
     }
 
     var dockHeight by remember { mutableStateOf(72.dp) }
+    val pagerState = rememberPagerState(
+        initialPage = if (activeTab == "widget") 1 else 0,
+        pageCount = { 2 }
+    )
+    val coroutineScope = rememberCoroutineScope()
+
+    // Sync Pager -> activeTab state
+    LaunchedEffect(pagerState.currentPage) {
+        val newTab = if (pagerState.currentPage == 1) "widget" else "calendar"
+        if (activeTab != newTab) {
+            viewModel.activeTab.value = newTab
+        }
+    }
+
+    // Sync activeTab state -> Pager
+    LaunchedEffect(activeTab) {
+        val targetPage = if (activeTab == "widget") 1 else 0
+        if (pagerState.currentPage != targetPage && !pagerState.isScrollInProgress) {
+            coroutineScope.launch {
+                pagerState.animateScrollToPage(targetPage)
+            }
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -289,24 +312,14 @@ fun MainAppScreen(viewModel: CalendarViewModel) {
                         top = innerPadding.calculateTopPadding(),
                         // Don't apply bottom innerPadding here so dock can handle its own insets
                     )) {
-                        AnimatedContent(
-                            targetState = activeTab,
-                            transitionSpec = {
-                                if (targetState == "calendar" && initialState == "widget") {
-                                    androidx.compose.animation.slideInHorizontally { width -> -width } + fadeIn() togetherWith
-                                            androidx.compose.animation.slideOutHorizontally { width -> width } + fadeOut()
-                                } else {
-                                    androidx.compose.animation.slideInHorizontally { width -> width } + fadeIn() togetherWith
-                                            androidx.compose.animation.slideOutHorizontally { width -> -width } + fadeOut()
-                                }.using(
-                                    androidx.compose.animation.SizeTransform(clip = false)
-                                )
-                            },
-                            label = "tab_transition"
-                        ) { targetTab ->
-                            when (targetTab) {
-                                "calendar" -> CalendarComponent(viewModel, dockHeight = dockHeight)
-                                "widget" -> CustomiseTabScreen(viewModel, dockHeight = dockHeight)
+                        HorizontalPager(
+                            state = pagerState,
+                            beyondViewportPageCount = 1,
+                            modifier = Modifier.fillMaxSize()
+                        ) { page ->
+                            when (page) {
+                                0 -> CalendarComponent(viewModel, dockHeight = dockHeight)
+                                1 -> CustomiseTabScreen(viewModel, dockHeight = dockHeight)
                                 else -> CalendarComponent(viewModel, dockHeight = dockHeight)
                             }
                         }
@@ -314,7 +327,15 @@ fun MainAppScreen(viewModel: CalendarViewModel) {
 
                     FloatingBottomDock(
                         activeTab = activeTab,
-                        onTabSelected = { viewModel.activeTab.value = it },
+                        onTabSelected = { tab ->
+                            viewModel.activeTab.value = tab
+                            val targetPage = if (tab == "widget") 1 else 0
+                            if (pagerState.currentPage != targetPage) {
+                                coroutineScope.launch {
+                                    pagerState.animateScrollToPage(targetPage)
+                                }
+                            }
+                        },
                         onDockHeightMeasured = { newHeight ->
                             if (newHeight != dockHeight) {
                                 dockHeight = newHeight
