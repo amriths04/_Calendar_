@@ -7,26 +7,52 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+enum class WindowWidthClass {
+    COMPACT, // Phones in portrait (< 600dp)
+    MEDIUM,  // Foldables / Small tablets (600dp..839dp)
+    EXPANDED // Large tablets / Landscape tablets (>= 840dp)
+}
+
 /**
  * Modular scaling utilities for a highly responsive Android Jetpack Compose UI across all devices.
- * Emulates React Native's dimensions scaling mathematically but adapted to density independent
- * units (Dp and Sp) for maximum Material Design 3 compatibility.
+ * Uses shortest-side width reference for proportional UI scaling so landscape phones do not inflate
+ * typography or paddings, while supporting smooth adaptive layouts on tablets.
  */
 object ResponsiveUtil {
-    // Guideline sizes based on standard mobile device (e.g., Nexus 5 or Pixel 4 is approx 360 x 640 in DP)
+    // Guideline sizes based on standard mobile device (approx 360 x 640 in DP)
     private const val GUIDELINE_BASE_WIDTH = 360f
     private const val GUIDELINE_BASE_HEIGHT = 640f
 
+    @Composable
+    fun windowWidthClass(): WindowWidthClass {
+        val width = LocalConfiguration.current.screenWidthDp
+        return when {
+            width >= 840 -> WindowWidthClass.EXPANDED
+            width >= 600 -> WindowWidthClass.MEDIUM
+            else -> WindowWidthClass.COMPACT
+        }
+    }
+
+    @Composable
+    fun isTablet(): Boolean {
+        return LocalConfiguration.current.smallestScreenWidthDp >= 600
+    }
+
+    @Composable
+    private fun referenceWidthDp(): Float {
+        val config = LocalConfiguration.current
+        // Using minOf(width, height) keeps landscape phones at phone proportions
+        // while allowing tablets (where both dimensions >= 600dp) to scale cleanly.
+        return minOf(config.screenWidthDp, config.screenHeightDp).toFloat()
+    }
+
     /**
-     * Scale horizontally based on screen width.
+     * Scale proportionally based on shortest screen dimension.
      */
     @Composable
     fun scale(size: Float): Dp {
-        val configuration = LocalConfiguration.current
-        val screenWidth = configuration.screenWidthDp
-        val scaleFactor = screenWidth / GUIDELINE_BASE_WIDTH
-        // Coerce factor to avoid layout blowing up on exceptionally large tablet screens (standard max boundaries)
-        val boundedFactor = scaleFactor.coerceIn(0.8f, 1.5f)
+        val scaleFactor = referenceWidthDp() / GUIDELINE_BASE_WIDTH
+        val boundedFactor = scaleFactor.coerceIn(0.85f, 1.35f)
         return (size * boundedFactor).dp
     }
 
@@ -34,14 +60,13 @@ object ResponsiveUtil {
     fun scale(size: Int): Dp = scale(size.toFloat())
 
     /**
-     * Scale vertically based on screen height.
+     * Scale vertically based on screen height, safely bounded for both short landscape screens and tall tablets.
      */
     @Composable
     fun verticalScale(size: Float): Dp {
-        val configuration = LocalConfiguration.current
-        val screenHeight = configuration.screenHeightDp
+        val screenHeight = LocalConfiguration.current.screenHeightDp
         val scaleFactor = screenHeight / GUIDELINE_BASE_HEIGHT
-        val boundedFactor = scaleFactor.coerceIn(0.8f, 1.5f)
+        val boundedFactor = scaleFactor.coerceIn(0.80f, 1.30f)
         return (size * boundedFactor).dp
     }
 
@@ -49,14 +74,12 @@ object ResponsiveUtil {
     fun verticalScale(size: Int): Dp = verticalScale(size.toFloat())
 
     /**
-     * Moderate scale which dampens scaling for sizes like padding to keep visual stability on larger devices.
+     * Moderate scale which dampens scaling for sizes like padding and icons to keep visual stability across phones and tablets.
      */
     @Composable
     fun moderateScale(size: Float, factor: Float = 0.5f): Dp {
-        val configuration = LocalConfiguration.current
-        val screenWidth = configuration.screenWidthDp
-        val scaleFactor = screenWidth / GUIDELINE_BASE_WIDTH
-        val boundedFactor = scaleFactor.coerceIn(0.8f, 1.5f)
+        val scaleFactor = referenceWidthDp() / GUIDELINE_BASE_WIDTH
+        val boundedFactor = scaleFactor.coerceIn(0.85f, 1.30f)
         val scaledVal = size * boundedFactor
         return (size + (scaledVal - size) * factor).dp
     }
@@ -65,16 +88,13 @@ object ResponsiveUtil {
     fun moderateScale(size: Int, factor: Float = 0.5f): Dp = moderateScale(size.toFloat(), factor)
 
     /**
-     * Font-size normalization utility matching the React Native implementation.
-     * Prevents oversized text on large screens while retaining dynamic scale.
+     * Font-size normalization utility.
+     * Prevents oversized text on tablets while retaining crisp legibility on compact phones.
      */
     @Composable
     fun normalize(size: Float): TextUnit {
-        val configuration = LocalConfiguration.current
-        val screenWidth = configuration.screenWidthDp
-        val scaleFactor = screenWidth / GUIDELINE_BASE_WIDTH
-        // Provide gentle scaling for font sizes so text is highly legible but doesn't overflow container widgets
-        val boundedFactor = scaleFactor.coerceIn(0.85f, 1.35f)
+        val scaleFactor = referenceWidthDp() / GUIDELINE_BASE_WIDTH
+        val boundedFactor = scaleFactor.coerceIn(0.85f, 1.25f)
         return (size * boundedFactor).sp
     }
 

@@ -263,87 +263,79 @@ fun MainAppScreen(viewModel: CalendarViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(desktopBackgroundColor),
-        contentAlignment = Alignment.Center
+            .background(appBackgroundBrush)
     ) {
-        Box(
-            modifier = Modifier
-                .widthIn(max = 480.dp)
-                .fillMaxHeight()
-                .background(appBackgroundBrush)
-        ) {
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                containerColor = Color.Transparent,
-                topBar = {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(
-                                start = ResponsiveUtil.moderateScale(20f),
-                                end = ResponsiveUtil.moderateScale(20f),
-                                top = ResponsiveUtil.moderateScale(8f),
-                                bottom = ResponsiveUtil.moderateScale(4f)
-                            )
-                    ) {
-                        Text(
-                            text = "Calendar",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = ResponsiveUtil.normalize(25f)
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.align(Alignment.Center)
-                        )
-                        DarkLightModeToggle(
-                            isDark = isDark,
-                            onToggle = { viewModel.toggleDarkMode() },
-                            modifier = Modifier.align(Alignment.CenterEnd)
-                        )
-                    }
-                }
-            ) { innerPadding ->
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            topBar = {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(
+                            start = ResponsiveUtil.moderateScale(20f),
+                            end = ResponsiveUtil.moderateScale(20f),
+                            top = ResponsiveUtil.moderateScale(8f),
+                            bottom = ResponsiveUtil.moderateScale(4f)
+                        )
                 ) {
-                    Box(modifier = Modifier.fillMaxSize().padding(
-                        top = innerPadding.calculateTopPadding(),
-                        // Don't apply bottom innerPadding here so dock can handle its own insets
-                    )) {
-                        HorizontalPager(
-                            state = pagerState,
-                            beyondViewportPageCount = 1,
-                            modifier = Modifier.fillMaxSize()
-                        ) { page ->
-                            when (page) {
-                                0 -> CalendarComponent(viewModel, dockHeight = dockHeight)
-                                1 -> CustomiseTabScreen(viewModel, dockHeight = dockHeight)
-                                else -> CalendarComponent(viewModel, dockHeight = dockHeight)
-                            }
-                        }
-                    }
-
-                    FloatingBottomDock(
-                        activeTab = activeTab,
-                        onTabSelected = { tab ->
-                            viewModel.activeTab.value = tab
-                            val targetPage = if (tab == "widget") 1 else 0
-                            if (pagerState.currentPage != targetPage) {
-                                coroutineScope.launch {
-                                    pagerState.animateScrollToPage(targetPage)
-                                }
-                            }
-                        },
-                        onDockHeightMeasured = { newHeight ->
-                            if (newHeight != dockHeight) {
-                                dockHeight = newHeight
-                            }
-                        },
-                        modifier = Modifier.align(Alignment.BottomCenter)
+                    Text(
+                        text = "Calendar",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = ResponsiveUtil.normalize(25f)
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                    DarkLightModeToggle(
+                        isDark = isDark,
+                        onToggle = { viewModel.toggleDarkMode() },
+                        modifier = Modifier.align(Alignment.CenterEnd)
                     )
                 }
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+            ) {
+                Box(modifier = Modifier.fillMaxSize().padding(
+                    top = innerPadding.calculateTopPadding(),
+                    // Don't apply bottom innerPadding here so dock can handle its own insets
+                )) {
+                    HorizontalPager(
+                        state = pagerState,
+                        beyondViewportPageCount = 1,
+                        modifier = Modifier.fillMaxSize()
+                    ) { page ->
+                        when (page) {
+                            0 -> CalendarComponent(viewModel, dockHeight = dockHeight)
+                            1 -> CustomiseTabScreen(viewModel, dockHeight = dockHeight)
+                            else -> CalendarComponent(viewModel, dockHeight = dockHeight)
+                        }
+                    }
+                }
+
+                FloatingBottomDock(
+                    activeTab = activeTab,
+                    onTabSelected = { tab ->
+                        viewModel.activeTab.value = tab
+                        val targetPage = if (tab == "widget") 1 else 0
+                        if (pagerState.currentPage != targetPage) {
+                            coroutineScope.launch {
+                                pagerState.animateScrollToPage(targetPage)
+                            }
+                        }
+                    },
+                    onDockHeightMeasured = { newHeight ->
+                        if (newHeight != dockHeight) {
+                            dockHeight = newHeight
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
             }
         }
     }
